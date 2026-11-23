@@ -30,4 +30,5 @@ def convert_image(image: Image.Image) -> str:
     for row in range(image.height):
         brightness_row = [image.getpixel((col, row)) for col in range(image.width)]
         ascii_row = convert_row(brightness_row)
-        print(ascii_row)
+        ascii_art.append(ascii_row)
+    return '\n'.join(ascii_art)
