@@ -1,3 +1,4 @@
+from pathlib import Path
 from tkinter import Image
 from PIL import Image
 
@@ -74,3 +75,38 @@ def grayscale_image(image: Image.Image) -> Image.Image:
         Image.Image: The grayscale image.
     """
     return image.convert("L")
+
+def process_image(image: Image.Image, new_width: int) -> str:
+    """
+    Process the image by resizing it, converting it to grayscale, and then converting it to ASCII art.
+
+    Args:
+        image (Image.Image): The input image to be processed.
+        new_width (int): The desired width of the resized image.
+
+    Returns:
+        str: The ASCII art representation of the image.
+    """
+    resized_image = resize_image(image, new_width)
+    grayscale_img = grayscale_image(resized_image)
+    ascii_art = convert_image(grayscale_img)
+    return ascii_art
+
+def load_image(image_path: str | Path) -> Image.Image:
+    """
+    Load an image from the specified file path.
+
+    Args:
+        image_path (str | Path): The path to the image file.
+
+    Returns:
+        Image.Image: The loaded image.
+    """
+    image = Image.open(image_path)
+    image.load()
+
+    return image
+
+def convert_file(image_path: str | Path, new_width: int) -> str:
+    image = load_image(image_path)
+    return process_image(image, new_width)

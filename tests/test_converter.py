@@ -1,7 +1,11 @@
 from email.mime import image
 
-from image_to_ascii.converter import convert_image, pixel_to_ascii, convert_row, convert_image, resize_image, grayscale_image
+import pytest
+
+from image_to_ascii.converter import convert_image, pixel_to_ascii, convert_row, convert_image, resize_image, grayscale_image, process_image, load_image
 from PIL import Image
+from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 
 
 def test_pixel_to_ascii():
@@ -87,3 +91,74 @@ def test_grayscale_image():
     assert rgba_image.mode == 'RGBA'
     assert rgb_image.size == (4, 4)
     assert rgba_image.size == (4, 4)
+
+def test_process_image():
+    # Create a simple 3x3 grayscale image for testing
+    test_image = Image.new('L', (3, 3))
+    test_image.putdata([0, 128, 255,
+                        255, 128, 0,
+                        0, 128, 255])
+
+    # Resize the image to a new width
+    new_width = 2
+
+    # Convert the resized image to ASCII art
+    ascii_art = process_image(test_image, new_width)
+
+    # Check the output type and content
+    assert isinstance(ascii_art, str), "The output should be a string."
+    ascii_lines = ascii_art.split('\n')
+    assert len(ascii_lines) == 1, "The number of lines in ASCII art should match the resized image height."
+    # check that the ASCII art contains only valid ASCII characters
+    valid_ascii_chars = set("@%#*+=-:. ")
+    for line in ascii_lines:
+        for char in line:
+            assert char in valid_ascii_chars, f"Invalid ASCII character '{char}' found in the output."
+    # RGB input test
+    rgb_image = Image.new('RGB', (3, 3), color='green')
+    ascii_art_rgb = process_image(rgb_image, new_width)
+    assert isinstance(ascii_art_rgb, str), "The output should be a string for RGB input."
+    # RGBA input test
+    rgba_image = Image.new('RGBA', (3, 3), color='blue')
+    ascii_art_rgba = process_image(rgba_image, new_width)
+    assert isinstance(ascii_art_rgba, str), "The output should be a string for RGBA input."
+
+@pytest.mark.parametrize("extension, image_format", [("jpg", "JPEG"), ("png", "PNG"), ("bmp", "BMP"),])
+
+def test_load_image_vaild_formats(tmp_path, extension, image_format):
+    #create a temporary image
+    original_image = Image.new("RGB", (4, 3), color="red")
+    image_path = tmp_path / f"example.{extension}"
+    original_image.save(image_path, format=image_format)
+
+    #load the image using a path object
+    image = load_image(image_path)
+
+    assert isinstance(image, Image.Image)
+    assert image.size == (4, 3)
+    assert image.mode == "RGB"
+
+def test_load_image_with_string_path(tmp_path):
+    original_image = Image.new("RGB", (4, 3), color="blue")
+    image_path = tmp_path / "example.png"
+    original_image.save(image_path)
+
+    image = load_image(str(image_path))
+
+    assert isinstance(image, Image.Image)
+    assert image.size == (4, 3)
+
+
+def test_load_image_nonexistent_file(tmp_path):
+    image_path = tmp_path / "nonexistent.png"
+
+    with pytest.raises(FileNotFoundError):
+        load_image(image_path)
+
+
+def test_load_image_invalid_file(tmp_path):
+    invalid_file = tmp_path / "invalid_image.txt"
+    invalid_file.write_text("This is not an image.")
+
+    with pytest.raises(UnidentifiedImageError):
+        load_image(invalid_file)
