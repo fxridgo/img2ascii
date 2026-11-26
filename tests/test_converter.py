@@ -2,7 +2,7 @@ from email.mime import image
 
 import pytest
 
-from image_to_ascii.converter import convert_image, pixel_to_ascii, convert_row, convert_image, resize_image, grayscale_image, process_image, load_image
+from image_to_ascii.converter import convert_image, pixel_to_ascii, convert_row, convert_image, resize_image, grayscale_image, process_image, load_image, convert_file
 from PIL import Image
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError
@@ -162,3 +162,40 @@ def test_load_image_invalid_file(tmp_path):
 
     with pytest.raises(UnidentifiedImageError):
         load_image(invalid_file)
+
+
+@pytest.mark.parametrize("mode,color",[("RGB", "red"), ("RGBA", "blue"),])
+
+def test_convert_file_valid_images(tmp_path, mode, color):
+    # Create a temporary image
+    original_image = Image.new(mode, (8, 6), color=color)
+    image_path = tmp_path / "test_image.png"
+    original_image.save(image_path)
+
+    # Convert the image file to ASCII
+    new_width = 4
+    ascii_art = convert_file(image_path, new_width)
+
+    # Verify output type
+    assert isinstance(ascii_art, str)
+
+    # Verify output dimensions
+    ascii_lines = ascii_art.split("\n")
+    assert len(ascii_lines) == 1
+    assert all(len(line) == new_width for line in ascii_lines)
+
+
+def test_convert_file_nonexistent_file(tmp_path):
+    image_path = tmp_path / "nonexistent.png"
+
+    with pytest.raises(FileNotFoundError):
+        convert_file(image_path, 4)
+
+
+def test_convert_file_invalid_image(tmp_path):
+    invalid_file = tmp_path / "invalid.txt"
+    invalid_file.write_text("This is not an image.")
+
+    with pytest.raises(UnidentifiedImageError):
+        convert_file(invalid_file, 4)
+

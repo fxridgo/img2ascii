@@ -1,16 +1,21 @@
-from PIL import Image
+import argparse
+from image_to_ascii.converter import convert_file
 
+# create an ArgumentParser
+parser = argparse.ArgumentParser(description="Convert images into ASCII art")
+parser.add_argument("image_path", help="Path to the input image.")
+parser.add_argument("--width", type=int, default=80, help="Output width in characters (default: 80).")
+parser.add_argument("--output", default=None, help="save ASCII art to a file.")
 
-with Image.open("examples/example_image.jpg") as img:
-    width, height = img.size
-    print(f"width: {width}, height: {height}")
-    print(f"format: {img.format}, mode: {img.mode}")
-    grayscale_img = img.convert("L")
-    grayscale_img.save("examples/example_image_grayscale.jpg")
+args = parser.parse_args()
+ascii_art = convert_file(args.image_path, args.width)
 
-    x, y = 100, 0
-    brightness = grayscale_img.getpixel((x, y))
-    print(f"brightness at ({x}, {y}): {brightness}")
+if args.output:
+    with open(args.output, "w", encoding="utf-8") as file:
+        file.write(ascii_art)
 
+    print(f"ASCII art saved to {args.output}")
 
+else:
+    print(ascii_art)
 
